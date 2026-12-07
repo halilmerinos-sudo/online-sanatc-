@@ -1,0 +1,316 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Müzik Arşivi — Tam Ses Kayıtları</title>
+<style>
+/* ===== Genel değişkenler ve sıfırlama ===== */
+:root{
+  --arka:#07080d; --panel:#12151f; --panel2:#1b2030;
+  --cizgi:#2a3145; --yazi:#e9edf7; --soluk:#98a1b8;
+  --vurgu:#ffb400; --vurgu2:#ff5d7a; --yesil:#39d98a;
+  --golge:0 18px 45px rgba(0,0,0,.55);
+}
+*{box-sizing:border-box;margin:0;padding:0}
+body{
+  background:radial-gradient(1200px 700px at 50% -10%,#1a2138 0%,var(--arka) 60%);
+  color:var(--yazi); min-height:100vh; padding:18px;
+  font-family:"Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif;
+}
+/* ===== Üst başlık ===== */
+.ustBar{display:flex;align-items:center;gap:14px;flex-wrap:wrap;
+  max-width:1400px;margin:0 auto 16px}
+.marka{font-size:26px;font-weight:800;letter-spacing:.5px}
+.marka span{color:var(--vurgu)}
+.saatKutu{margin-left:auto;background:var(--panel);border:1px solid var(--cizgi);
+  border-radius:10px;padding:8px 14px;font-variant-numeric:tabular-nums;color:var(--soluk)}
+/* ===== Yerleşim ===== */
+.duzen{display:grid;grid-template-columns:1fr 340px;gap:16px;
+  max-width:1400px;margin:0 auto;align-items:start}
+@media (max-width:1150px){.duzen{grid-template-columns:1fr}}
+.kart{background:var(--panel);border:1px solid var(--cizgi);border-radius:16px;
+  box-shadow:var(--golge);overflow:hidden}
+.kartBaslik{padding:12px 14px;border-bottom:1px solid var(--cizgi);
+  font-size:13px;font-weight:700;letter-spacing:1.2px;color:var(--soluk);
+  text-transform:uppercase;display:flex;align-items:center;gap:8px}
+/* ===== Kanal listesi ===== */
+.kanalListe{max-height:70vh;overflow:auto}
+.kanalOge{display:flex;gap:10px;align-items:center;padding:11px 14px;
+  cursor:pointer;border-bottom:1px solid rgba(255,255,255,.05);transition:.15s}
+.kanalOge:hover{background:var(--panel2)}
+.kanalOge.aktif{background:linear-gradient(90deg,rgba(255,180,0,.22),transparent);
+  border-left:3px solid var(--vurgu)}
+.kanalNo{width:30px;height:30px;flex:0 0 30px;border-radius:8px;
+  background:var(--panel2);display:grid;place-items:center;font-weight:800;
+  font-size:13px;color:var(--vurgu)}
+.kanalAd{font-size:14px;font-weight:600;line-height:1.25}
+.kanalTur{font-size:11px;color:var(--soluk)}
+/* ===== Ekran ===== */
+.ekranSar{position:relative;background:#000;border-radius:16px;overflow:hidden;
+  border:1px solid var(--cizgi);box-shadow:var(--golge)}
+.ekran{position:relative;width:100%;aspect-ratio:16/9;background:#000}
+.ekran iframe{position:absolute;inset:0;width:100%;height:100%;border:0}
+/* Kanal bilgi bandi (OSD) */
+.osd{position:absolute;left:16px;bottom:16px;right:16px;pointer-events:none;
+  background:rgba(8,10,16,.82);backdrop-filter:blur(6px);
+  border:1px solid rgba(255,255,255,.12);border-radius:12px;padding:12px 14px;
+  display:flex;gap:12px;align-items:center;opacity:0;transform:translateY(12px);
+  transition:.35s}
+.osd.gorunur{opacity:1;transform:translateY(0)}
+.osdNo{background:var(--vurgu);color:#141414;font-weight:900;border-radius:8px;
+  padding:6px 10px;font-size:16px}
+.osdAd{font-weight:700}
+.osdParca{font-size:12px;color:var(--soluk)}
+</style>
+<style>
+.arsivOynatici{padding:26px;text-align:center;min-height:360px;background:radial-gradient(ellipse at top,#252438,#090b13)}
+.arsivOynatici h2{margin:12px 0;overflow-wrap:anywhere}.arsivOynatici p{color:var(--soluk);line-height:1.6;margin:10px 0}.muzikSimge{font-size:72px;color:var(--vurgu)}
+#sesOynatici{width:100%;margin:16px 0}#arsivBag{color:var(--vurgu)}#parcaAlan{max-height:370px;overflow:auto;margin-top:20px;display:grid;gap:8px}
+.parcaSec{padding:13px;text-align:left;background:var(--panel);color:var(--yazi);border:1px solid var(--cizgi);border-radius:10px;cursor:pointer;font:inherit;overflow-wrap:anywhere}.parcaSec.aktif{border-color:var(--vurgu);color:var(--vurgu)}
+button.ytOge{width:100%;text-align:left;font:inherit;background:transparent;color:var(--yazi);border:0;border-bottom:1px solid var(--cizgi);grid-template-columns:70px minmax(0,1fr)}button.ytOge .ytKapak{width:70px;height:55px;object-fit:cover}.ytOge.aktif{background:#332b16}.ytBaslik{overflow-wrap:anywhere}.sonucListe{display:block!important;max-height:70vh;overflow:auto}.araDugme:disabled{opacity:.6}#bildirim{pointer-events:none}
+</style>
+</head>
+<style>
+/* ===== Alt kontrol çubuğu ===== */
+.altBar{display:flex;gap:10px;align-items:center;flex-wrap:wrap;
+  padding:12px;border-top:1px solid var(--cizgi);background:var(--panel)}
+.dugme{background:var(--panel2);color:var(--yazi);border:1px solid var(--cizgi);
+  border-radius:10px;padding:9px 14px;font-size:13px;font-weight:600;cursor:pointer;
+  transition:.15s;display:inline-flex;align-items:center;gap:6px}
+.dugme:hover{background:#262d42;border-color:#3b4560}
+.dugme.ana{background:var(--vurgu);color:#151515;border-color:var(--vurgu)}
+.dugme.ana:hover{filter:brightness(1.08)}
+.dugme.kirmizi{background:var(--vurgu2);color:#1a1a1a;border-color:var(--vurgu2)}
+.sesSar{display:flex;align-items:center;gap:8px;margin-left:auto;color:var(--soluk);font-size:12px}
+input[type=range]{accent-color:var(--vurgu);width:120px}
+/* ===== Şarklı listesi ===== */
+.parcaListe{max-height:52vh;overflow:auto}
+.parcaOge{display:flex;gap:9px;align-items:center;padding:9px 13px;cursor:pointer;
+  font-size:13px;border-bottom:1px solid rgba(255,255,255,.045)}
+.parcaOge:hover{background:var(--panel2)}
+.parcaOge.aktif{background:rgba(57,217,138,.14);color:#bff5d8}
+.parcaNo{color:var(--soluk);font-size:11px;width:24px;flex:0 0 24px;text-align:right}
+.parcaSure{margin-left:auto;color:var(--soluk);font-size:11px;font-variant-numeric:tabular-nums}
+/* ===== EPG rehberi ===== */
+.rehberOrtu{position:fixed;inset:0;background:rgba(3,4,8,.86);z-index:60;
+  display:none;padding:24px;overflow:auto}
+.rehberOrtu.acik{display:block}
+.rehber{max-width:1150px;margin:0 auto;background:var(--panel);
+  border:1px solid var(--cizgi);border-radius:18px;overflow:hidden;box-shadow:var(--golge)}
+.rehberUst{display:flex;align-items:center;gap:12px;padding:16px 18px;
+  border-bottom:1px solid var(--cizgi)}
+.rehberUst h2{font-size:18px}
+.rehberTablo{width:100%;border-collapse:collapse;font-size:13px}
+.rehberTablo th,.rehberTablo td{padding:9px 12px;text-align:left;
+  border-bottom:1px solid rgba(255,255,255,.06)}
+.rehberTablo th{color:var(--soluk);font-size:11px;text-transform:uppercase;
+  letter-spacing:1px;position:sticky;top:0;background:var(--panel2)}
+.rehberTablo tr:hover td{background:var(--panel2);cursor:pointer}
+.simdi{color:var(--yesil);font-weight:700}
+.rozet{display:inline-block;background:var(--panel2);border:1px solid var(--cizgi);
+  border-radius:20px;padding:2px 9px;font-size:11px;color:var(--soluk)}
+/* ===== Kumanda ===== */
+.kumandaOrtu{position:fixed;inset:0;background:rgba(3,4,8,.8);z-index:70;
+  display:none;place-items:center;padding:20px}
+.kumandaOrtu.acik{display:grid}
+.kumanda{width:270px;background:linear-gradient(180deg,#242a3b,#14181f);
+  border:1px solid #39415c;border-radius:28px;padding:18px;box-shadow:var(--golge)}
+.kumandaBaslik{text-align:center;font-size:11px;letter-spacing:2px;
+  color:var(--soluk);margin-bottom:14px}
+.tusIzgara{display:grid;grid-template-columns:repeat(3,1fr);gap:9px}
+.tus{background:#2c3348;border:1px solid #3d4763;color:var(--yazi);
+  border-radius:12px;padding:11px 0;font-size:13px;font-weight:700;cursor:pointer}
+.tus:hover{background:#3a435e}
+.tus:active{transform:scale(.94)}
+.tus.guc{background:var(--vurgu2);color:#141414;border-color:var(--vurgu2)}
+.tus.ok{background:var(--vurgu);color:#141414;border-color:var(--vurgu)}
+.tus.genis{grid-column:span 3}
+/* ===== Bildirim ===== */
+.bildirim{position:fixed;top:18px;left:50%;transform:translate(-50%,-140%);
+  background:var(--vurgu);color:#141414;font-weight:700;font-size:13px;
+  padding:10px 18px;border-radius:12px;z-index:90;transition:.3s}
+.bildirim.gorunur{transform:translate(-50%,0)}
+/* ===== Dosya kipi uyarı şeridi ===== */
+.dosyaUyari{display:none;background:#3a2f16;border-top:1px solid #5c4a1e;
+  color:#f0d79a;font-size:12.5px;line-height:1.6;padding:10px 16px}
+.dosyaUyari a{color:var(--vurgu);font-weight:700}
+.ipucu{padding:12px 14px;font-size:12px;color:var(--soluk);line-height:1.65}
+.ipucu kbd{background:var(--panel2);border:1px solid var(--cizgi);border-radius:5px;
+  padding:1px 6px;font-size:11px}
+
+/* ===== Müzik TV · belirgin arama paneli ===== */
+.aramaKart{border-color:var(--vurgu)}
+.aramaKutu{display:flex;flex-direction:column;gap:10px;padding:12px}
+.aramaSatir{display:flex;align-items:center;gap:8px;padding:6px 6px 6px 12px;
+  background:linear-gradient(180deg,#1d2436,#141926);
+  border:2px solid var(--vurgu);border-radius:14px;
+  box-shadow:0 0 0 3px rgba(255,180,0,.10),0 10px 30px rgba(0,0,0,.45)}
+.aramaIkon{font-size:20px;flex:0 0 auto;filter:drop-shadow(0 0 6px rgba(255,180,0,.5))}
+#aramaGiris{flex:1;min-width:0;background:transparent;border:0;outline:0;
+  color:var(--yazi);font-size:17px;font-weight:600;padding:12px 2px}
+#aramaGiris::placeholder{color:#7d879e;font-weight:500}
+.araDugme{padding:13px 22px;border:0;border-radius:11px;cursor:pointer;
+  background:linear-gradient(180deg,#ffc63a,var(--vurgu));color:#141005;
+  font-size:15px;font-weight:900;letter-spacing:.3px;
+  box-shadow:0 6px 16px rgba(255,180,0,.35)}
+.araDugme:active{transform:translateY(1px)}
+.araTemizle{padding:13px 15px;border:1px solid var(--cizgi);border-radius:11px;
+  background:var(--panel2);color:var(--soluk);font-size:16px;font-weight:800;cursor:pointer}
+.aramaBilgiKutu{font-size:12.5px;line-height:1.6;color:var(--soluk)}
+.aramaBilgiKutu b{color:var(--vurgu)}
+.oneriSira{display:flex;flex-wrap:wrap;gap:6px}
+.oneriEtiket{padding:7px 13px;border:1px solid var(--cizgi);border-radius:999px;
+  background:var(--panel2);color:var(--yazi);font-size:12.5px;font-weight:700;cursor:pointer}
+.oneriEtiket:hover{border-color:var(--vurgu);color:var(--vurgu)}
+.sonucListe{display:none;flex-direction:column;gap:7px;max-height:46vh;overflow:auto}
+.sonucListe.acik{display:flex}
+.bosDurum{padding:16px 14px;font-size:12.5px;line-height:1.6;color:var(--soluk)}
+.bosDurum::before{content:"🔍 ";}
+.ytOge{display:grid;grid-template-columns:96px 1fr auto;gap:10px;align-items:center;
+  padding:7px;background:var(--panel2);border:1px solid var(--cizgi);
+  border-radius:11px;cursor:pointer;text-align:left}
+.ytOge:hover,.ytOge.aktif{border-color:var(--vurgu);background:#20283b}
+.ytKapak{width:96px;height:54px;object-fit:cover;border-radius:7px;background:#000}
+.ytBaslik{font-size:13px;font-weight:700;line-height:1.3}
+.ytKanal{font-size:11px;color:var(--soluk);margin-top:3px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.ytSure{font-size:11px;color:var(--vurgu);font-weight:800}
+.ytRozet{display:inline-block;margin-right:6px;padding:2px 7px;border-radius:5px;
+  background:var(--vurgu2);color:#fff;font-size:10px;font-weight:900;letter-spacing:1px}
+.aramaYukleniyor{display:flex;align-items:center;gap:10px;color:var(--soluk);font-size:13px;padding:14px}
+.donen{width:17px;height:17px;border:3px solid var(--cizgi);border-top-color:var(--vurgu);
+  border-radius:50%;animation:don .8s linear infinite}
+@keyframes don{to{transform:rotate(360deg)}}
+.aramaHata{padding:14px;border:1px solid var(--vurgu2);border-radius:12px;
+  background:linear-gradient(120deg,#2a1016,#181c28);font-size:13px;line-height:1.6}
+.aramaHata b{display:block;color:var(--vurgu2);font-size:15px;margin-bottom:6px}
+.hataBag{display:inline-block;margin-top:10px;padding:10px 14px;border-radius:9px;
+  background:var(--vurgu);color:#141005;font-weight:900;text-decoration:none}
+@media (max-width:1150px){.sonucListe{max-height:none}}
+</style>
+<body>
+
+<!-- ===== Üst başlık ===== -->
+<div class="ustBar">
+  <div class="marka">▶ MÜZİK <span>TV</span></div>
+  <span class="rozet" id="rozetOzet">Internet Archive</span>
+  <div class="saatKutu" id="saatKutu">--:--:--</div>
+</div>
+
+<div class="duzen">
+
+  <!-- ===== Orta: ekran ve kontroller ===== -->
+  <div>
+    <div class="ekranSar arsivOynatici">
+      <img id="kapak" alt="Seçilen kaydın kapağı" hidden>
+      <div class="muzikSimge">♫</div>
+      <h2 id="kayitAdi">Müzik Arşivi</h2>
+      <p id="kayitSanatci">YouTube kullanılmaz · Internet Archive</p>
+      <p id="simdiCalan">Arama yapın, bir kayıt ve ardından şarkı seçin.</p>
+      <audio id="sesOynatici" controls preload="none"></audio>
+      <p id="kayitBilgi">Tam dosyalar çalınır; kısa ön dinleme sınırı uygulanmaz. Bazı kayıtlar eksik olabilir.</p>
+      <a id="arsivBag" hidden target="_blank" rel="noopener noreferrer">Kaynağı ve kullanım haklarını gör</a>
+      <div id="parcaAlan" aria-label="Kayıttaki şarkılar"></div>
+    </div>
+    <div class="altBar">
+        
+        <button class="dugme ana" id="oynatDugme" data-islem="oynatDurdur">▶ Oynat</button>
+        
+        <button class="dugme" data-islem="parcaDegistir" data-deger="-1">◀ Parça</button>
+        <button class="dugme" data-islem="parcaDegistir" data-deger="1">Parça ▶</button>
+        <button class="dugme" data-islem="karisikDegis" id="karisikDugme">🔀 Karışık: Kapalı</button>
+        <button class="dugme" data-islem="rehberAcKapa">🔎 Şarkılar</button>
+        <button class="dugme kirmizi" data-islem="kumandaAcKapa">🎛 Kumanda</button>
+        <div class="sesSar">
+          🔊 <input type="range" id="sesKaydirac" min="0" max="100" value="85">
+          <span id="sesYazi">85</span>
+        </div>
+      </div>
+    </div>
+
+  <!-- ===== Sağ: Müzik arşivi arama paneli ===== -->
+  <div class="kart aramaKart">
+    <div class="kartBaslik">🎵 Müzik TV · <span style="color:var(--vurgu2)">Internet Archive</span></div>
+    <div class="aramaKutu">
+      <div class="aramaSatir">
+        <span class="aramaIkon">🔍</span>
+        <input id="aramaGiris" type="text" autocomplete="off"
+          placeholder="Sanatçı ya da şarkı adı yazın…">
+        <button class="araDugme" id="bulDugme">Bul</button>
+        <button class="araTemizle" id="temizleDugme" title="Temizle">✕</button>
+      </div>
+      <div class="aramaBilgiKutu" id="aramaBilgi">
+        Herhangi bir sanatçı veya şarkıyı yazıp <b>Bul</b> deyin ya da Enter’a basın —
+        Arşivde aranır; kaydı açıp içindeki şarkıyı seçin.
+      </div>
+      <div class="oneriSira" id="aramaOneri"></div>
+      <div class="sonucListe" id="sonucListe"></div>
+    </div>
+  </div>
+</div>
+
+<!-- ===== EPG rehberi ===== -->
+<div class="kumandaOrtu" id="kumandaOrtu" >
+  <div class="kumanda">
+    <div class="kumandaBaslik">MÜZİK TV KUMANDA</div>
+    <div class="tusIzgara">
+      <button class="tus guc" data-islem="kumandaAcKapa">⏻</button>
+      <button class="tus" data-islem="rehberAcKapa">REH</button>
+      <button class="tus" data-islem="sesKapaAc" id="sesTus">🔊</button>
+      <button class="tus" data-islem="aramayaOdaklan">1</button>
+      <button class="tus" data-islem="aramayaOdaklan">2</button>
+      <button class="tus" data-islem="aramayaOdaklan">3</button>
+      <button class="tus" data-islem="aramayaOdaklan">4</button>
+      <button class="tus" data-islem="aramayaOdaklan">5</button>
+      <button class="tus" data-islem="karisikDegis">🔀</button>
+      <button class="tus" data-islem="sesAyar" data-deger="10">SES+</button>
+      <button class="tus ok" data-islem="kanalDegistir" data-deger="-1">KAYIT▲</button>
+      <button class="tus" data-islem="parcaDegistir" data-deger="1">⏭</button>
+      <button class="tus" data-islem="sesAyar" data-deger="-10">SES−</button>
+      <button class="tus ok" data-islem="kanalDegistir" data-deger="1">KAYIT▼</button>
+      <button class="tus" data-islem="parcaDegistir" data-deger="-1">⏮</button>
+      <button class="tus genis" data-islem="oynatDurdur">▶ / ⏸</button>
+    </div>
+  </div>
+</div>
+
+<div class="bildirim" id="bildirim">—</div>
+
+<script>
+'use strict';
+const SURUM='2026.12.07.01';
+const $=id=>document.getElementById(id);
+let sonuclar=[], parcalar=[], secili=-1, kayitNo=-1, istekNo=0, yuklemeNo=0, ses=85, sessiz=false, karisik=false;
+const sesOynatici=$('sesOynatici');
+function bildir(t){$('bildirim').textContent=t; $('bildirim').classList.add('gorunur'); clearTimeout(bildir.z); bildir.z=setTimeout(()=>$('bildirim').classList.remove('gorunur'),4000);}
+function metin(v){return Array.isArray(v)?v.join(', '):String(v||'');}
+function dugme(t,f,c='dugme'){let b=document.createElement('button'); b.type='button'; b.className=c; b.textContent=t; b.addEventListener('click',f);return b;}
+function bag(t,u){let a=document.createElement('a');a.textContent=t;a.href=u;a.target='_blank';a.rel='noopener noreferrer';a.className='hataBag';return a;}
+async function veri(u){let c=new AbortController(), z=setTimeout(()=>c.abort(),22000);try{let r=await fetch(u,{signal:c.signal}); if(!r.ok)throw Error('HTTP '+r.status);return await r.json();}finally{clearTimeout(z);}}
+function sorgu(t){let kelimeler=t.replace(/[^\p{L}\p{N}\s]/gu,' ').trim().split(/\s+/).filter(Boolean);return 'mediatype:audio AND NOT access-restricted-item:true AND ('+kelimeler.map(k=>'(title:'+k+' OR creator:'+k+' OR description:'+k+')').join(' AND ')+')';}
+function aramaAdres(t){let p=new URLSearchParams({q:sorgu(t),output:'json',rows:'40',page:'1'});for(let f of ['identifier','title','creator','licenseurl'])p.append('fl[]',f);return 'https://archive.org/advancedsearch.php?'+p;}
+async function araBul(){let t=$('aramaGiris').value.trim();if(!t){bildir('Sanatçı veya şarkı adı yazın');return;}const n=++istekNo; $('sonucListe').replaceChildren();$('aramaBilgi').textContent='Internet Archive ses kayıtlarında aranıyor…';$('bulDugme').disabled=true;
+try{let d=await veri(aramaAdres(t));if(n!==istekNo)return;sonuclar=(d.response?.docs||[]).filter(x=>/^[A-Za-z0-9_.-]+$/.test(x.identifier));sonucCiz();let toplam=d.response?.numFound||0;$('aramaBilgi').textContent=sonuclar.length?`${toplam} arşiv kaydı bulundu; ilk ${sonuclar.length} gösteriliyor. Bir kayda dokunun, içindeki şarkıları seçin.`:'Kayıt bulunamadı. Farklı yazım veya yalnızca sanatçı adı deneyin.';
+}catch(e){if(n!==istekNo)return;$('aramaBilgi').textContent='Arşive ulaşılamadı. İnternet bağlantısı veya tarayıcı erişim kısıtlaması olabilir.';$('sonucListe').append(dugme('Yeniden dene',araBul),bag('Internet Archive’da ara','https://archive.org/search?query='+encodeURIComponent(sorgu(t))));}finally{if(n===istekNo)$('bulDugme').disabled=false;}}
+function sonucCiz(){const k=$('sonucListe');k.replaceChildren();sonuclar.forEach((v,i)=>{let b=dugme('',()=>kayitAc(i),'ytOge'+(i===kayitNo?' aktif':''));let im=document.createElement('img');im.className='ytKapak';im.loading='lazy';im.alt='';im.addEventListener('error',()=>{im.style.visibility='hidden';});im.src='https://archive.org/services/img/'+encodeURIComponent(v.identifier);let m=document.createElement('div'),t=document.createElement('div'),a=document.createElement('div');t.className='ytBaslik';t.textContent=metin(v.title)||v.identifier;a.className='ytKanal';a.textContent=metin(v.creator)||'Internet Archive ses kaydı';m.append(t,a);b.append(im,m);k.append(b);});}
+function sure(s){let n=Number(s);if(!Number.isFinite(n)||n<=0)return '';return Math.floor(n/60)+':'+String(Math.floor(n%60)).padStart(2,'0');}
+function dosyaCoz(d,id){let fs=(d.files||[]).filter(f=>!f.private&&!f.name?.includes('_sample')&&/\.(mp3|ogg|m4a|flac|wav)$/i.test(f.name||''));let grup=new Map();for(let f of fs){let key=(f.original||f.name).replace(/\.[^.]+$/,'').toLowerCase();let eski=grup.get(key);let puan=/\.mp3$/i.test(f.name)?4:/\.m4a$/i.test(f.name)?3:/\.ogg$/i.test(f.name)?2:1;if(!eski||puan>eski.puan)grup.set(key,{...f,puan});}return [...grup.values()].map(f=>({ad:metin(f.title)||f.name.replace(/\.[^.]+$/,''),url:'https://archive.org/download/'+encodeURIComponent(id)+'/'+f.name.split('/').map(encodeURIComponent).join('/'),sure:sure(f.length)}));}
+async function kayitAc(i){let v=sonuclar[i];if(!v)return;const n=++yuklemeNo;kayitNo=i;sonucCiz();$('kayitBilgi').textContent='Kayıttaki ses dosyaları yükleniyor…';$('parcaAlan').replaceChildren();try{let d=await veri('https://archive.org/metadata/'+encodeURIComponent(v.identifier));if(n!==yuklemeNo)return;if(d.is_dark||d.metadata?.['access-restricted-item']==='true')throw Error('Kısıtlı kayıt');let yeni=dosyaCoz(d,v.identifier);sesOynatici.pause();sesOynatici.removeAttribute('src');sesOynatici.load();parcalar=yeni;secili=-1;$('kayitAdi').textContent=metin(d.metadata?.title)||metin(v.title);$('kayitSanatci').textContent=metin(d.metadata?.creator)||'Internet Archive';$('kapak').src='https://archive.org/services/img/'+encodeURIComponent(v.identifier);$('arsivBag').href='https://archive.org/details/'+encodeURIComponent(v.identifier);$('arsivBag').hidden=false;let lisans=metin(d.metadata?.licenseurl);$('kayitBilgi').textContent=parcalar.length?`${parcalar.length} ses dosyası. Çalmak için aşağıdaki şarkılardan birini seçin. ${lisans?'Lisans bilgisi kaynak sayfasındadır.':'Lisans belirtilmemiş; kullanım haklarını kaynak sayfasından kontrol edin.'}`:'Bu kayıtta erişilebilir ve desteklenen ses dosyası yok.';parcaCiz();}catch(e){if(n!==yuklemeNo)return;$('kayitBilgi').textContent='Kayıt açılamadı veya erişimi kısıtlı. Başka bir sonuç deneyin.';}}
+function parcaCiz(){let k=$('parcaAlan');k.replaceChildren();parcalar.forEach((p,i)=>{let b=dugme((i+1)+'. '+p.ad+(p.sure?' · '+p.sure:''),()=>cal(i),'parcaSec'+(i===secili?' aktif':''));k.append(b);});}
+async function cal(i){let p=parcalar[i];if(!p)return;secili=i;sesOynatici.src=p.url;sesUygula();$('simdiCalan').textContent=p.ad;parcaCiz();try{await sesOynatici.play();}catch(e){if(e.name==='AbortError'||sesOynatici.getAttribute('src')!==p.url)return;bildir(e.name==='NotAllowedError'?'Oynat düğmesine dokunun.':'Ses açılamadı; başka bir şarkı deneyin.');}}
+function parcaDegistir(y){if(!parcalar.length){bildir('Önce bir arşiv kaydı seçin');return;}let i=(secili+y+parcalar.length)%parcalar.length;if(karisik&&parcalar.length>1){do{i=Math.floor(Math.random()*parcalar.length);}while(i===secili);}cal(i);}
+function oynatDurdur(){if(secili<0){if(parcalar.length)cal(0);else bildir('Önce arama yapıp bir şarkı seçin');return;}if(sesOynatici.paused)sesOynatici.play().catch(()=>bildir('Ses açılamadı.'));else sesOynatici.pause();}
+function sesUygula(){sesOynatici.volume=ses/100;sesOynatici.muted=sessiz;$('sesKaydirac').value=sessiz?0:ses;$('sesYazi').textContent=sessiz?'0':ses;$('sesTus').textContent=sessiz?'🔇':'🔊';}
+function sesAyar(d){ses=Math.min(100,Math.max(0,ses+d));sessiz=false;sesUygula();}function sesKapaAc(){sessiz=!sessiz;sesUygula();}function karisikDegis(){karisik=!karisik;$('karisikDugme').textContent='🔀 Karışık: '+(karisik?'Açık':'Kapalı');}
+function kumandaAcKapa(){$('kumandaOrtu').classList.toggle('acik');}function rehberAcKapa(){if(parcalar.length)$('parcaAlan').scrollIntoView({behavior:'smooth',block:'center'});else bildir('Önce bir arşiv kaydı seçin.');}function aramayaOdaklan(){$('kumandaOrtu').classList.remove('acik');$('aramaGiris').focus();}function kanalDegistir(y){if(!sonuclar.length){aramayaOdaklan();return;}kayitAc((kayitNo+y+sonuclar.length)%sonuclar.length);}
+function aramaTemizle(){++istekNo;$('bulDugme').disabled=false;$('aramaGiris').value='';sonuclar=[];kayitNo=-1;$('sonucListe').replaceChildren();$('aramaBilgi').textContent='Sanatçı veya şarkı adı yazın. Arşiv sonuçları kayıt/album olabilir; içindeki şarkıları seçerek tam dosyayı dinleyebilirsiniz.';}
+const islemler={oynatDurdur,parcaDegistir,sesAyar,sesKapaAc,karisikDegis,kumandaAcKapa,rehberAcKapa,aramayaOdaklan,kanalDegistir};
+for(let e of document.querySelectorAll('[data-islem]')){e.addEventListener('click',()=>islemler[e.dataset.islem]?.(Number(e.dataset.deger||0)));}
+$('bulDugme').addEventListener('click',araBul);$('temizleDugme').addEventListener('click',aramaTemizle);$('aramaGiris').addEventListener('keydown',e=>{if(e.key==='Enter')araBul();if(e.key==='Escape')aramaTemizle();});$('sesKaydirac').addEventListener('input',e=>{ses=Number(e.target.value);sessiz=ses===0;sesUygula();});$('kumandaOrtu').addEventListener('click',e=>{if(e.target===$('kumandaOrtu'))kumandaAcKapa();});
+for(let ev of ['play','pause','ended'])sesOynatici.addEventListener(ev,()=>{$('oynatDugme').textContent=sesOynatici.paused?'▶ Oynat':'⏸ Duraklat';});sesOynatici.addEventListener('ended',()=>{if(secili<parcalar.length-1||karisik)parcaDegistir(1);});sesOynatici.addEventListener('error',()=>{if(sesOynatici.getAttribute('src'))bildir('Ses dosyası açılamadı. Ağınızı kontrol edin veya başka şarkı seçin.');});
+document.addEventListener('keydown',e=>{if(/INPUT|TEXTAREA|AUDIO/.test(e.target.tagName))return;let f={'ArrowLeft':()=>parcaDegistir(-1),'ArrowRight':()=>parcaDegistir(1),' ':oynatDurdur,'/':aramayaOdaklan,'k':kumandaAcKapa,'m':sesKapaAc,'+':()=>sesAyar(10),'-':()=>sesAyar(-10),'Escape':()=>$('kumandaOrtu').classList.remove('acik')}[e.key];if(f){e.preventDefault();f();}});
+function saat(){$('saatKutu').textContent=new Date().toLocaleTimeString('tr-TR');}saat();setInterval(saat,1000);sesUygula();aramaTemizle();$('rozetOzet').textContent='Internet Archive · v'+SURUM;
+
+</script>
+</body>
+</html>
